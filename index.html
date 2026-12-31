@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#080d10">
+  <link rel="icon" href="data:,">
+  <title>LAST LIGHT — Ashes of Meridian</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game-shell" aria-label="Last Light zombie survival game">
+    <canvas id="view" aria-label="First-person game view"></canvas>
+    <div id="grain" aria-hidden="true"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">LL</span><span>LAST <b>LIGHT</b><small>ASHES OF MERIDIAN</small></span></div>
+      <div class="chapter-tag"><span class="live-dot"></span><span id="location-label">MERIDIAN / OUTSKIRTS</span></div>
+      <button id="sound-toggle" class="icon-button" aria-label="Toggle voice and sound">◖))</button>
+    </header>
+    <section id="hud" class="hud hidden" aria-live="polite">
+      <div class="objective"><span class="eyebrow">CURRENT OBJECTIVE</span><strong id="objective-text">SURVIVE THE NIGHT</strong></div>
+      <div class="wave-card"><span class="eyebrow">THREAT LEVEL</span><strong>WAVE <i id="wave-number">01</i></strong><span class="wave-progress"><i id="wave-progress"></i></span></div>
+      <div class="vitals"><div class="vital-line"><span>VITALS</span><b id="health-value">100</b></div><div class="health-track"><i id="health-bar"></i></div><div class="vital-line ammo-line"><span>9MM · <b id="ammo-value">12</b> / <span id="reserve-value">48</span></span><button id="reload-button">RELOAD <kbd>R</kbd></button></div></div>
+    </section>
+    <div id="crosshair" class="crosshair hidden"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="hit-marker" class="hit-marker">✕</div>
+    <div id="toast" class="toast"></div>
+    <div id="caption" class="caption hidden"><span id="caption-label" class="caption-label">RADIO · MAYA</span><p id="caption-text"></p></div>
+    <div id="damage-flash"></div>
+    <div id="vignette" aria-hidden="true"></div>
+    <div class="touch-controls hidden" id="touch-controls">
+      <div class="joystick" id="joystick"><div class="joy-knob" id="joy-knob"></div></div>
+      <div class="touch-actions"><button id="touch-reload" class="touch-button">↻</button><button id="touch-fire" class="fire-button"><span>FIRE</span><i>●</i></button></div>
+    </div>
+    <section id="intro" class="screen intro-screen">
+      <div class="intro-art"><div class="sun"></div><div class="ruin ruin-a"></div><div class="ruin ruin-b"></div><div class="tower"></div><div class="figure">✦</div><div class="art-scan"></div></div>
+      <div class="intro-copy"><p class="eyebrow">A STORY OF WHAT WE KEEP</p><h1>WHEN THE<br><em>LIGHTS</em> GO OUT</h1><p class="intro-body">Meridian City fell in a single night. The dead kept walking. The living learned to listen.</p><div class="story-quote"><span class="quote-mark">“</span><span>They’re at the east fence. I can hear them breathing.<br><b>— MAYA, RADIO LOG 07</b></span></div><button id="start-button" class="primary-button"><span>ENTER THE QUARANTINE ZONE</span><b>→</b></button><div class="intro-foot"><span>CHAPTER 01 <b>·</b> THE LONG NIGHT</span><span>WASD / ARROWS MOVE <b>·</b> MOUSE AIM & FIRE</span></div></div>
+      <div class="intro-stamp">FIELD<br>REPORT<br><b>NO. 07</b></div>
+    </section>
+    <section id="pause-screen" class="screen pause-screen hidden"><div class="modal-card"><p class="eyebrow">MERIDIAN OUTSKIRTS · NIGHT 01</p><h2>HOLD YOUR<br><em>BREATH.</em></h2><p>The radio crackles. Somewhere beyond the fog, the dead are listening.</p><button id="resume-button" class="primary-button"><span>BACK TO THE FIGHT</span><b>→</b></button><div class="pause-tip">WASD MOVE &nbsp;·&nbsp; MOUSE / SPACE FIRE &nbsp;·&nbsp; R RELOAD &nbsp;·&nbsp; ESC PAUSE</div></div></section>
+    <section id="game-over" class="screen end-screen hidden"><div class="modal-card"><p class="eyebrow">RADIO SIGNAL LOST</p><h2>THE NIGHT<br><em>TAKES ALL.</em></h2><p id="end-copy">Maya is still out there. Your story doesn't end here.</p><div class="final-stats"><div><b id="final-wave">01</b><span>WAVE</span></div><div><b id="final-kills">00</b><span>INFECTED</span></div><div><b id="final-time">00:00</b><span>TIME HELD</span></div></div><button id="retry-button" class="primary-button"><span>TRY AGAIN</span><b>↻</b></button></div></section>
+    <footer class="bottom-bar"><span><i class="status-light"></i> FIELD LINK SECURE</span><span id="kill-count">INFECTED NEUTRALIZED&nbsp; <b>00</b></span><span>MERIDIAN SAFE ZONE <b>— LOST</b></span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
