@@ -29,13 +29,15 @@ if [ -f favicon.ico ]; then
   run_timed favicon cp favicon.ico "$DIST_DIR/" || exit 1
 fi
 
-python3 - "$METADATA_FILE" "$PROJECT_DIR" "$DIST_DIR" <<'PY'
+run_timed metadata python3 - "$METADATA_FILE" "$PROJECT_DIR" "$DIST_DIR" <<'PY'
 import json, sys
 metadata_file, project, dist = sys.argv[1:]
 with open(metadata_file, "w", encoding="utf-8") as f:
     json.dump({"project": project, "directory": dist}, f)
 PY
-
+metadata_rc=$?
+[ "$metadata_rc" -eq 0 ] || exit "$metadata_rc"
 printf '[start:metadata] %s\n' "$METADATA_FILE"
+
 printf '[start:serve] http://0.0.0.0:%s -> %s\n' "$PORT" "$DIST_DIR"
 exec python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$DIST_DIR"
