@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b0e" />
+  <meta name="description" content="ÚLTIMO ALVORECER — sobreviva à noite dos infectados na Estação Aurora. Um shooter 3D completo no navegador." />
+  <title>ÚLTIMO ALVORECER — Shooter 3D de Sobrevivência</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23070b0e'/%3E%3Ccircle cx='32' cy='30' r='15' fill='%23f0a14a'/%3E%3Cpath d='M0 44h64v20H0z' fill='%23070b0e'/%3E%3Cpath d='M16 44h32l-4 12H20z' fill='%2312171b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three.module.js",
+      "three/addons/": "./assets/vendor/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas" aria-label="Cena 3D do jogo"></canvas>
+  <div id="fx-grade" aria-hidden="true"></div>
+  <div id="fx-damage" aria-hidden="true"></div>
+  <div id="fx-heal" aria-hidden="true"></div>
+  <div id="fx-flash" aria-hidden="true"></div>
+
+  <!-- ══════════════ HUD ══════════════ -->
+  <div id="hud" class="hidden" aria-live="off">
+    <div id="hud-tl" class="hud-panel">
+      <div class="mission-line"><span class="pulse-dot"></span><span id="hud-chapter">ATO I</span><span class="sep">/</span><span id="hud-title">RUÍDO NA ESTAÇÃO</span></div>
+      <div id="objective-text">Defenda a praça central</div>
+      <div class="mission-meta">
+        <span id="wave-badge">ONDA 1</span>
+        <span id="enemy-count">HOSTIS 0</span>
+      </div>
+      <div id="xp-row">
+        <span id="level-num">NV 1</span>
+        <div class="xp-track"><div id="xp-fill"></div></div>
+        <span id="xp-text">0 XP</span>
+      </div>
+    </div>
+
+    <div id="compass-wrap">
+      <div id="compass-strip"></div>
+      <div id="compass-center"></div>
+      <div id="compass-waypoint"><span id="waypoint-icon">◆</span><span id="waypoint-dist">0m</span></div>
+    </div>
+
+    <div id="hud-tr">
+      <div id="minimap-wrap">
+        <canvas id="minimap" width="164" height="164"></canvas>
+        <div class="mm-ring"></div>
+        <div class="mm-label">PRAÇA AURORA</div>
+      </div>
+      <button id="btn-pause-hud" class="icon-btn" aria-label="Pausar" title="Pausar (Esc)"><span></span><span></span></button>
+    </div>
+
+    <div id="boss-bar" class="hidden">
+      <div class="boss-head"><span class="boss-skull">☠</span><span id="boss-name">O CEIFADOR</span><span id="boss-tag">ABERRAÇÃO</span></div>
+      <div class="boss-track"><div id="boss-fill"></div><div class="boss-seg"></div><div class="boss-seg"></div></div>
+    </div>
+
+    <div id="crosshair">
+      <div class="ch-line ch-t"></div>
+      <div class="ch-line ch-b"></div>
+      <div class="ch-line ch-l"></div>
+      <div class="ch-line ch-r"></div>
+      <div class="ch-dot"></div>
+      <div id="hitmarker"><span></span><span></span><span></span><span></span></div>
+      <div id="reload-ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"></circle><circle id="reload-arc" cx="22" cy="22" r="18"></circle></svg></div>
+    </div>
+
+    <div id="interact-prompt" class="hidden"><kbd id="interact-key">E</kbd><span id="interact-text">Falar com Elena</span></div>
+
+    <div id="vitals" class="hud-block">
+      <div class="vital-row">
+        <span class="vital-icon">✚</span>
+        <div class="bar-track health"><div id="health-fill" class="bar-fill"></div><div id="health-ghost" class="bar-ghost"></div></div>
+        <span id="health-num" class="vital-num">100</span>
+      </div>
+      <div class="vital-row small">
+        <span class="vital-icon stamina">⚡</span>
+        <div class="bar-track stamina"><div id="stamina-fill" class="bar-fill"></div></div>
+        <span id="heal-count" class="vital-num heal">✚ 0</span>
+      </div>
+      <div class="weapon-slots" id="weapon-slots"></div>
+    </div>
+
+    <div id="ammo-block" class="hud-block">
+      <div class="ammo-head"><span id="weapon-name">AURORA-9</span><span id="weapon-mode">SEMIAUTO</span></div>
+      <div class="ammo-nums"><span id="ammo-mag">12</span><span class="ammo-slash">/</span><span id="ammo-reserve">96</span></div>
+      <div class="ammo-sub"><span id="weapon-class">PISTOLA</span><span id="reload-hint">R — RECARREGAR</span></div>
+    </div>
+
+    <div id="radio" class="hidden">
+      <div class="radio-head"><span class="radio-wave"><i></i><i></i><i></i></span><span id="radio-speaker">ELENA</span><span class="radio-freq">148.6 MHz</span></div>
+      <div id="radio-text"></div>
+    </div>
+
+    <div id="dialogue" class="hidden">
+      <div class="dlg-portrait" id="dlg-portrait"></div>
+      <div class="dlg-body">
+        <div class="dlg-speaker" id="dlg-speaker">ELENA</div>
+        <div class="dlg-text" id="dlg-text"></div>
+        <div class="dlg-hint"><kbd>E</kbd> / clique para continuar</div>
+      </div>
+    </div>
+
+    <div id="extract-timer" class="hidden">
+      <div class="et-label">EXTRAÇÃO EM</div>
+      <div class="et-time" id="extract-time">00:25</div>
+      <div class="et-track"><div id="extract-fill"></div></div>
+    </div>
+
+    <div id="toasts"></div>
+    <div id="fps-counter" class="hidden">60 FPS</div>
+
+    <div id="blood-vignette"></div>
+    <div id="low-health"></div>
+
+    <!-- Controles touch -->
+    <div id="touch-ui" class="hidden">
+      <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+      <div id="look-zone"></div>
+      <button class="tbtn" id="t-fire" data-action="fire" aria-label="Atirar"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="10"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/></svg></button>
+      <button class="tbtn small" id="t-ads" data-action="ads" aria-label="Mirar"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="3"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8"/></svg></button>
+      <button class="tbtn small" id="t-reload" data-action="reload" aria-label="Recarregar"><svg viewBox="0 0 48 48"><path d="M38 24a14 14 0 1 1-4.1-9.9"/><path d="M38 8v8h-8"/></svg></button>
+      <button class="tbtn small" id="t-jump" data-action="jump" aria-label="Pular"><svg viewBox="0 0 48 48"><path d="M24 38V12M14 22l10-10 10 10"/></svg></button>
+      <button class="tbtn small" id="t-crouch" data-action="crouch" aria-label="Agachar"><svg viewBox="0 0 48 48"><path d="M24 14v14M14 30l10 8 10-8"/></svg></button>
+      <button class="tbtn small" id="t-switch" data-action="switch" aria-label="Trocar arma"><svg viewBox="0 0 48 48"><path d="M8 18h30l-7-7M40 30H10l7 7"/></svg></button>
+      <button class="tbtn small" id="t-heal" data-action="heal" aria-label="Curar"><svg viewBox="0 0 48 48"><path d="M24 12v24M12 24h24"/></svg></button>
+      <button class="tbtn small" id="t-interact" data-action="interact" aria-label="Interagir"><svg viewBox="0 0 48 48"><path d="M24 8v32M8 24h32"/><circle cx="24" cy="24" r="16"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ CARREGAMENTO ══════════════ -->
+  <div id="loading">
+    <div class="load-inner">
+      <div class="load-sigil"><div class="sigil-ring"></div><div class="sigil-sun"></div></div>
+      <div class="load-title">ÚLTIMO ALVORECER</div>
+      <div class="load-sub">PREPARANDO A ESTAÇÃO AURORA</div>
+      <div class="load-track"><div id="load-fill"></div></div>
+      <div class="load-log" id="load-log">Iniciando protocolo…</div>
+    </div>
+  </div>
+
+  <!-- ══════════════ MENU PRINCIPAL ══════════════ -->
+  <div id="menu" class="overlay hidden">
+    <div class="menu-shade"></div>
+    <div class="menu-frame">
+      <header class="menu-top">
+        <div class="brand"><span class="brand-mark">◐</span> ESTAÇÃO AURORA <span class="dim">// PROTOCOLO DE EMERGÊNCIA</span></div>
+        <div class="menu-top-actions">
+          <button class="ghost-btn" id="btn-fullscreen" aria-label="Tela cheia">⛶ TELA CHEIA</button>
+        </div>
+      </header>
+      <main class="menu-main">
+        <div class="menu-kicker"><span class="line"></span> 03:47 — A NOITE MAIS LONGA</div>
+        <h1 class="game-logo">
+          <span class="logo-top">ÚLTIMO</span>
+          <span class="logo-bottom">ALVORECER</span>
+        </h1>
+        <p class="menu-desc">A Estação Aurora caiu. A praça central é a última barreira entre os infectados e a clínica onde Elena prepara o antígeno. <strong>Segure a praça. Chegue à clínica. Enfrente o Ceifador. Veja o sol nascer.</strong></p>
+        <div class="menu-actions">
+          <button id="btn-start" class="btn btn-primary" aria-label="Start Game">
+            <span class="btn-glow"></span>
+            <span class="btn-icon">▶</span>
+            <span class="btn-label">INICIAR OPERAÇÃO</span>
+            <span class="btn-sub">JOGAR AGORA</span>
+          </button>
+          <button id="btn-help" class="btn btn-ghost"><span class="btn-label">COMO JOGAR</span></button>
+          <button id="btn-settings" class="btn btn-ghost"><span class="btn-label">OPÇÕES</span></button>
+        </div>
+        <div class="menu-best" id="menu-best">MELHOR PONTUAÇÃO — 0</div>
+      </main>
+      <footer class="menu-bottom">
+        <div class="feature-chips">
+          <span>4 ARMAS</span><span>4 TIPOS DE INFECTADO</span><span>CHEFE</span><span>HISTÓRIA</span><span>MOBILE + DESKTOP</span>
+        </div>
+        <div class="menu-credit">WASD mover · Mouse mirar · Clique atirar · R recarregar · E interagir</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ══════════════ PAUSA ══════════════ -->
+  <div id="pause" class="overlay hidden">
+    <div class="panel">
+      <div class="panel-kicker">SISTEMA PAUSADO</div>
+      <h2 class="panel-title">PAUSA</h2>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="btn-resume"><span class="btn-label">CONTINUAR</span></button>
+        <button class="btn btn-ghost" id="btn-pause-settings"><span class="btn-label">OPÇÕES</span></button>
+        <button class="btn btn-ghost" id="btn-pause-restart"><span class="btn-label">REINICIAR MISSÃO</span></button>
+        <button class="btn btn-ghost" id="btn-pause-menu"><span class="btn-label">MENU PRINCIPAL</span></button>
+      </div>
+      <div class="panel-hint">Dica: tiros na cabeça causam dano extra. Use a barra de espaço para pular e Shift para correr.</div>
+    </div>
+  </div>
+
+  <!-- ══════════════ OPÇÕES ══════════════ -->
+  <div id="settings" class="overlay hidden">
+    <div class="panel wide">
+      <div class="panel-kicker">CONFIGURAÇÃO</div>
+      <h2 class="panel-title">OPÇÕES</h2>
+      <div class="settings-grid">
+        <label class="set-row"><span>Sensibilidade do mouse</span><input type="range" id="set-sens" min="0.3" max="2.2" step="0.05" value="1"><output id="set-sens-out">1.00</output></label>
+        <label class="set-row"><span>Volume geral</span><input type="range" id="set-vol" min="0" max="1" step="0.05" value="0.8"><output id="set-vol-out">80%</output></label>
+        <label class="set-row"><span>Qualidade gráfica</span>
+          <select id="set-quality">
+            <option value="auto">AUTO</option><option value="ultra">ULTRA</option><option value="high">ALTO</option><option value="medium">MÉDIO</option><option value="low">BAIXO</option>
+          </select>
+        </label>
+        <label class="set-row"><span>Inverter eixo Y</span><input type="checkbox" id="set-invert"><span class="check"></span></label>
+        <label class="set-row"><span>Mostrar FPS</span><input type="checkbox" id="set-fps"><span class="check"></span></label>
+        <label class="set-row"><span>Tremer câmera (screen shake)</span><input type="checkbox" id="set-shake" checked><span class="check"></span></label>
+        <label class="set-row"><span>Controles touch (celular)</span><input type="checkbox" id="set-touch"><span class="check"></span></label>
+        <label class="set-row"><span>Resolução adaptativa</span><input type="checkbox" id="set-adaptive" checked><span class="check"></span></label>
+      </div>
+      <div class="panel-actions row">
+        <button class="btn btn-primary" id="btn-settings-close"><span class="btn-label">SALVAR E FECHAR</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ COMO JOGAR ══════════════ -->
+  <div id="help" class="overlay hidden">
+    <div class="panel wide">
+      <div class="panel-kicker">MANUAL DE CAMPO</div>
+      <h2 class="panel-title">COMO JOGAR</h2>
+      <div class="help-grid">
+        <div class="help-col">
+          <h3>DESKTOP</h3>
+          <ul>
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover</li>
+            <li><kbd>Mouse</kbd> Mirar · <kbd>Clique</kbd> Atirar</li>
+            <li><kbd>Botão direito</kbd> Mira precisa (ADS)</li>
+            <li><kbd>Shift</kbd> Correr · <kbd>Espaço</kbd> Pular</li>
+            <li><kbd>C</kbd> Agachar · <kbd>R</kbd> Recarregar</li>
+            <li><kbd>1</kbd>–<kbd>4</kbd> / <kbd>Roda</kbd> Trocar arma</li>
+            <li><kbd>E</kbd> Interagir · <kbd>H</kbd> Usar bandagem</li>
+            <li><kbd>Tab</kbd> Inventário · <kbd>Esc</kbd> Pausar</li>
+          </ul>
+        </div>
+        <div class="help-col">
+          <h3>CELULAR</h3>
+          <ul>
+            <li>Analógico esquerdo — mover</li>
+            <li>Arraste na tela — mirar</li>
+            <li>Botão vermelho — atirar</li>
+            <li>Botões laterais — mirar, recarregar, pular, agachar, trocar de arma, curar e interagir</li>
+            <li>Use o aparelho na horizontal para mais campo de visão</li>
+          </ul>
+          <h3>SOBREVIVÊNCIA</h3>
+          <ul>
+            <li>Tiros na cabeça causam dano extra.</li>
+            <li>Fique atento ao Ceifador: quando ele ergue os braços, corra do impacto.</li>
+            <li>Infectados podem soltar munição e bandagens.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel-actions row">
+        <button class="btn btn-primary" id="btn-help-close"><span class="btn-label">ENTENDI</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ INVENTÁRIO ══════════════ -->
+  <div id="inventory" class="overlay hidden">
+    <div class="panel wide inv-panel">
+      <div class="panel-kicker">EQUIPAMENTO</div>
+      <h2 class="panel-title">INVENTÁRIO</h2>
+      <div class="inv-layout">
+        <div id="inv-weapons" class="inv-weapons"></div>
+        <aside class="inv-side">
+          <div class="inv-card"><div class="inv-card-title">SOBREVIVENTE</div><div class="inv-stat"><span>Nível</span><b id="inv-level">1</b></div><div class="inv-stat"><span>Bônus de dano</span><b id="inv-dmg">+0%</b></div><div class="inv-stat"><span>Vida máxima</span><b id="inv-hp">100</b></div><div class="inv-stat"><span>Abates</span><b id="inv-kills">0</b></div></div>
+          <div class="inv-card"><div class="inv-card-title">SUPRIMENTOS</div><div class="inv-stat"><span>Bandagens</span><b id="inv-heals">0</b></div><div class="inv-stat"><span>Precisão</span><b id="inv-acc">100%</b></div><div class="inv-stat"><span>Tempo em campo</span><b id="inv-time">00:00</b></div></div>
+          <button class="btn btn-primary" id="btn-use-heal"><span class="btn-label">USAR BANDAGEM</span></button>
+        </aside>
+      </div>
+      <div class="panel-actions row"><button class="btn btn-ghost" id="btn-inventory-close"><span class="btn-label">FECHAR</span></button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ FIM DE JOGO ══════════════ -->
+  <div id="gameover" class="overlay hidden">
+    <div class="panel danger">
+      <div class="panel-kicker">SINAL PERDIDO</div>
+      <h2 class="panel-title">VOCÊ CAIU</h2>
+      <p class="panel-text">A Estação Aurora amanheceu em silêncio. Ainda há tempo de tentar de novo.</p>
+      <div class="stat-grid" id="gameover-stats"></div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="btn-retry"><span class="btn-label">TENTAR NOVAMENTE</span></button>
+        <button class="btn btn-ghost" id="btn-gameover-menu"><span class="btn-label">MENU PRINCIPAL</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="victory" class="overlay hidden">
+    <div class="panel victory">
+      <div class="panel-kicker">MISSÃO CUMPRIDA</div>
+      <h2 class="panel-title">O AMANHECER CHEGOU</h2>
+      <p class="panel-text">O helicóptero deixa a Estação Aurora enquanto o sol rompe o horizonte. O antígeno está a salvo — e você também.</p>
+      <div class="stat-grid" id="victory-stats"></div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="btn-victory-again"><span class="btn-label">JOGAR NOVAMENTE</span></button>
+        <button class="btn btn-ghost" id="btn-victory-menu"><span class="btn-label">MENU PRINCIPAL</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotate-hint" class="hidden"><div class="rotate-icon">⟳</div><div>Gire o dispositivo para a horizontal</div><small>Melhor experiência em paisagem</small></div>
+  <div id="fatal" class="hidden"><div><h2>Não foi possível iniciar o renderizador 3D</h2><p id="fatal-msg"></p></div></div>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
